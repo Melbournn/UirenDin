@@ -1,0 +1,5 @@
+.env
+__pycache__/
+.idea/
+bm25.pkl
+summaries_sample.jsonl

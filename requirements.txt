@@ -1,0 +1,5 @@
+pypdf
+openai
+python-dotenv
+rank-bm25
+qdrant-client
