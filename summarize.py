@@ -1,12 +1,14 @@
-"""Step 2.3: write a short Kazakh summary for each chunk with an OpenAI mini model.
+"""Step 2.3: write a short Kazakh summary and keywords for each chunk with an OpenAI mini model.
 
 Usage:
     python summarize.py chunks.jsonl summaries.jsonl [--sample 10]
 
-Summaries are saved as {"id": ..., "summary": ...} lines. Already summarized ids
-are skipped, so the script can be stopped and run again.
+Results are saved as {"id", "hash", "summary", "keywords_kk", "keywords_ru"} lines.
+A chunk is skipped if a row with the same id and the same text hash already exists,
+so the script can be stopped and run again, and changed chunks get new summaries.
 """
 import argparse
+import hashlib
 import json
 from collections import defaultdict
 
@@ -20,7 +22,16 @@ SYSTEM = (
     "сипаттайсың. Фрагментке 1–2 сөйлемнен тұратын қысқа түсініктеме жаз, қазақ тілінде: "
     "бұл фрагмент не туралы және қай үкімге/тақырыпқа қатысты. "
     "Тек фрагмент пен бөлім мәтініндегі мәліметті қолдан, өзіңнен ештеңе қоспа. "
-    "Тек түсініктеменің өзін жаз, кіріспесіз."
+    "\n\nКілт сөздер екі тізім болады:\n"
+    "1) keywords_kk: 5–8 қазақша кілт сөз. Тек осы фрагменттің негізгі тақырыбы мен үкіміне "
+    "қатысты діни терминдер мен зат есімдер, атау септігінде (мысалы: «қабір», емес «қабірге»). "
+    "Сөйлем үзінділерін, етістіктерді және жалпы сөздерді (мейірім, оңға, солға) жазба.\n"
+    "2) keywords_ru: осы қазақша терминдердің орысша баламалары, 4–8 сөз — "
+    "орыс тілді мұсылман сұрағанда қолданатын сөздер (мысалы: ораза → пост, "
+    "дәрет → омовение, етеккір → менструация). Бұл тізім міндетті, бос болмауы керек.\n"
+    "Фрагментте жоқ ұғымдарды қоспа.\n"
+    'Жауапты тек JSON түрінде қайтар: '
+    '{"summary": "...", "keywords_kk": ["..."], "keywords_ru": ["..."]}'
 )
 
 
@@ -29,12 +40,17 @@ def load_chunks(path):
         return [json.loads(line) for line in f]
 
 
+def text_hash(chunk):
+    return hashlib.sha1(chunk["text"].encode("utf-8")).hexdigest()[:16]
+
+
 def load_done(path):
+    """id -> text hash of the latest summary row for that id."""
     try:
         with open(path, encoding="utf-8") as f:
-            return {json.loads(line)["id"] for line in f}
+            return {r["id"]: r.get("hash") for r in map(json.loads, f)}
     except FileNotFoundError:
-        return set()
+        return {}
 
 
 def pick_sample(chunks, n):
@@ -55,8 +71,11 @@ def summarize(client, chunk, section_text):
     resp = client.chat.completions.create(
         model=MODEL,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
+        response_format={"type": "json_object"},
     )
-    return resp.choices[0].message.content.strip()
+    data = json.loads(resp.choices[0].message.content)
+    clean = lambda xs: [x.strip() for x in xs if x.strip()][:8]
+    return data["summary"].strip(), clean(data["keywords_kk"]), clean(data["keywords_ru"])
 
 
 def main():
@@ -77,12 +96,14 @@ def main():
 
     todo = pick_sample(chunks, args.sample) if args.sample else chunks
     done = load_done(args.out)
-    todo = [c for c in todo if c["id"] not in done]
+    todo = [c for c in todo if done.get(c["id"]) != text_hash(c)]
 
     with open(args.out, "a", encoding="utf-8") as f:
         for i, c in enumerate(todo, 1):
-            s = summarize(client, c, section_text[c["section_id"]])
-            f.write(json.dumps({"id": c["id"], "summary": s}, ensure_ascii=False) + "\n")
+            summary, kw_kk, kw_ru = summarize(client, c, section_text[c["section_id"]])
+            row = {"id": c["id"], "hash": text_hash(c), "summary": summary,
+                   "keywords_kk": kw_kk, "keywords_ru": kw_ru}
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
             f.flush()
             print(f"[{i}/{len(todo)}] {c['id']}")
 
