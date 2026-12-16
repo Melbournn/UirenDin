@@ -1,7 +1,7 @@
 """Step 2.8: check both indexes on test questions with known answer sections.
 
 Usage:
-    python eval_search.py eval_questions.json
+    python -m evals.eval_search evals/eval_questions.json
 
 For every question: does an expected section appear at place 1 / in the top 5
 of the vector search, of BM25, and of at least one of them?
@@ -13,8 +13,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from qdrant_client import QdrantClient
 
-import bm25_index
-import qdrant_index
+from indexing import bm25_index
+from indexing import qdrant_index
 
 TOP_K = 5
 
@@ -30,7 +30,7 @@ def vector_search(openai_client, qdrant, query):
 
 
 def bm25_search(query):
-    return [section_of(cid) for cid, _ in bm25_index.search("bm25.pkl", query, TOP_K)]
+    return [section_of(cid) for cid, _ in bm25_index.search("data/bm25.pkl", query, TOP_K)]
 
 
 def main(questions_path):

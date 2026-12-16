@@ -1,10 +1,10 @@
 """Step 3.7: decide whether the book really answers the question.
 
 Usage:
-    python check.py "Можно ли майнить криптовалюту?"
+    python -m book_search.check "Можно ли майнить криптовалюту?"
 
 1. If the best reranker score is below MIN_SCORE, the answer is not in the book.
-2. Otherwise the model reads the found sections and says if they contain the answer.
+2. Otherwise the model reads the sections scored MIN_SCORE or higher and says if they contain the answer.
    A "yes" counts only with a quote that occurs in those sections.
 """
 import json
@@ -16,9 +16,9 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from qdrant_client import QdrantClient
 
-import expand
-import qdrant_index
-import rerank
+from book_search import expand
+from indexing import qdrant_index
+from book_search import rerank
 
 MODEL = "gpt-5.4-mini"
 MIN_SCORE = 5
@@ -61,7 +61,8 @@ def quote_is_real(quote, sections):
 
 def check(openai_client, question, sections):
     """Return {"found": bool, "reason": str, "quotes": [str]}."""
-    if not sections or sections[0]["score"] < MIN_SCORE:
+    sections = [s for s in sections if s["score"] >= MIN_SCORE]
+    if not sections:
         return {"found": False, "reason": "low score", "quotes": []}
     text = "\n\n".join(f"### {s['path']}\n{s['text']}" for s in sections)
     resp = openai_client.chat.completions.create(

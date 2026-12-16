@@ -1,7 +1,7 @@
 """Steps 3.1–3.4: find candidate chunks in the book for a user question.
 
 Usage:
-    python search.py "Нарушает ли сон омовение?"
+    python -m book_search.search "Нарушает ли сон омовение?"
 
 Order: translate the question to Kazakh if needed -> vector search and BM25 for
 every query variant -> merge all lists with Reciprocal Rank Fusion.
@@ -13,11 +13,11 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from qdrant_client import QdrantClient
 
-import bm25_index
-import qdrant_index
+from indexing import bm25_index
+from indexing import qdrant_index
 
 TRANSLATE_MODEL = "gpt-5.4-mini"
-BM25_PATH = "bm25.pkl"
+BM25_PATH = "data/bm25.pkl"
 CANDIDATES = 50  # per search, per query variant
 RRF_K = 60  # standard RRF constant
 

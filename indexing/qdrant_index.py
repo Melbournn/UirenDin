@@ -1,7 +1,7 @@
 """Steps 2.4–2.5: embed chunks with OpenAI and upload them to Qdrant.
 
 Usage:
-    python qdrant_index.py chunks.jsonl
+    python -m indexing.qdrant_index data/chunks.jsonl
 
 Creates the collection if needed, embeds embed_text of every chunk with
 text-embedding-3-large and upserts points (id = uuid5 of chunk id, so re-running

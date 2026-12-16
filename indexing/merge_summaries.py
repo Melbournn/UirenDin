@@ -1,7 +1,7 @@
 """Step 2.3 (end): put summaries and keywords into chunks.
 
 Usage:
-    python merge_summaries.py chunks.jsonl summaries.jsonl
+    python -m indexing.merge_summaries data/chunks.jsonl data/summaries.jsonl
 
 Rewrites chunks.jsonl in place: adds fields summary, keywords_kk, keywords_ru and
 rebuilds embed_text = path + summary + keywords + text. Safe to run again: embed_text
@@ -10,7 +10,7 @@ is built from scratch every time, nothing is appended twice.
 import json
 import sys
 
-from summarize import text_hash
+from indexing.summarize import text_hash
 
 
 def main(chunks_path, summaries_path):

@@ -1,7 +1,7 @@
 """Step 3.6: turn the reranked chunks into sections, so a rule and its exceptions go together.
 
 Usage:
-    python expand.py "Намазды не бұзады?"
+    python -m book_search.expand "Намазды не бұзады?"
 
 If any chunk of a section is scored FULL_SECTION_SCORE or higher, the whole section is
 taken. Otherwise only the found chunks of that section are kept.
@@ -13,8 +13,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from qdrant_client import QdrantClient
 
-import qdrant_index
-import rerank
+from indexing import qdrant_index
+from book_search import rerank
 
 FULL_SECTION_SCORE = 7
 GAP = "[...]"  # marks skipped chunks between two kept ones

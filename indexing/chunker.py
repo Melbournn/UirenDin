@@ -1,7 +1,7 @@
 """Chunk "Ислам ғылымхалы" PDF into RAG-ready JSONL.
 
 Usage:
-    python chunk_book.py book.pdf chunks.jsonl
+    python -m indexing.chunker data/Ислам-ғылымхалы-жасыл-кітап.pdf data/chunks.jsonl
 """
 import json
 import re
