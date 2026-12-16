@@ -1,4 +1,4 @@
-"""Step 3.7: decide whether the book really answers the question.
+"""Steps 3.7–3.8: decide whether the book really answers the question.
 
 Usage:
     python -m book_search.check "Можно ли майнить криптовалюту?"
@@ -6,6 +6,7 @@ Usage:
 1. If the best reranker score is below MIN_SCORE, the answer is not in the book.
 2. Otherwise the model reads the sections scored MIN_SCORE or higher and says if they contain the answer.
    A "yes" counts only with a quote that occurs in those sections.
+3. A separate judge (judge.py) compares the question with the quotes: full, partial or none.
 """
 import json
 import re
@@ -17,6 +18,7 @@ from openai import OpenAI
 from qdrant_client import QdrantClient
 
 from book_search import expand
+from book_search import judge
 from indexing import qdrant_index
 from book_search import rerank
 
@@ -49,21 +51,27 @@ def letters(text):
     return re.sub(r"[\W_]+", "", text)
 
 
-def quote_is_real(quote, sections):
-    """The model may slip a letter or repeat a heading, so one long exact piece is enough."""
+def quote_section(quote, sections):
+    """The section the quote is taken from, or None.
+
+    The model may slip a letter or repeat a heading, so one long exact piece is enough.
+    """
     q = letters(quote)
     need = max(MIN_QUOTE_LETTERS, MIN_QUOTE_SHARE * len(q))
-    return any(
-        SequenceMatcher(None, q, letters(s["text"]), autojunk=False).find_longest_match().size >= need
-        for s in sections
-    )
+    for s in sections:
+        if SequenceMatcher(None, q, letters(s["text"]), autojunk=False).find_longest_match().size >= need:
+            return s
+    return None
 
 
 def check(openai_client, question, sections):
-    """Return {"found": bool, "reason": str, "quotes": [str]}."""
+    """Return {"match": "full" | "partial" | "none", "reason": str, "quotes": [dict]}.
+
+    Every quote has "text", "section_id", "path" and, after the judge, "match" and "why".
+    """
     sections = [s for s in sections if s["score"] >= MIN_SCORE]
     if not sections:
-        return {"found": False, "reason": "low score", "quotes": []}
+        return {"match": "none", "reason": "low score", "quotes": []}
     text = "\n\n".join(f"### {s['path']}\n{s['text']}" for s in sections)
     resp = openai_client.chat.completions.create(
         model=MODEL,
@@ -72,13 +80,17 @@ def check(openai_client, question, sections):
         response_format={"type": "json_object"},
     )
     data = json.loads(resp.choices[0].message.content)
-    quotes = data.get("quotes") or []
-    real = [q for q in quotes if quote_is_real(q, sections)]
+    quotes = []
+    for quote in data.get("quotes") or []:
+        section = quote_section(quote, sections)
+        if section:
+            quotes.append({"text": quote, "section_id": section["section_id"], "path": section["path"]})
     if data.get("answerable") is not True:
-        return {"found": False, "reason": "no answer in text", "quotes": real}
-    if not real:
-        return {"found": False, "reason": "quote not in text", "quotes": quotes}
-    return {"found": True, "reason": "ok", "quotes": real}
+        return {"match": "none", "reason": "no answer in text", "quotes": quotes}
+    if not quotes:
+        return {"match": "none", "reason": "quote not in text", "quotes": []}
+    match, quotes = judge.judge(openai_client, question, quotes)
+    return {"match": match, "reason": "judge", "quotes": quotes}
 
 
 def search_book(openai_client, qdrant, chunks_by_id, question):
@@ -91,9 +103,11 @@ def main(question):
     load_dotenv(".env")
     openai_client, qdrant = OpenAI(), QdrantClient(url=qdrant_index.QDRANT_URL)
     result, sections = search_book(openai_client, qdrant, rerank.load_chunks(), question)
-    print(f"found: {result['found']} ({result['reason']})")
-    for quote in result["quotes"]:
-        print(f"quote: {quote}")
+    print(f"match: {result['match']} ({result['reason']})")
+    for q in result["quotes"]:
+        print(f"quote [{q.get('match', '-')}] {q['section_id']}: {q['text']}")
+        if q.get("why"):
+            print(f"    why: {q['why']}")
     for s in sections:
         print(f"{s['score']:>4}  {s['section_id']}  {s['path']} (б. {s['page_start']}–{s['page_end']})")
 
