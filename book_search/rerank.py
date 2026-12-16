@@ -1,7 +1,7 @@
 """Step 3.5: let an OpenAI mini model pick the best chunks among the candidates.
 
 Usage:
-    python rerank.py "Нарушает ли сон омовение?"
+    python -m book_search.rerank "Нарушает ли сон омовение?"
 
 The first RERANK_INPUT candidates of search.py go to the model in one request;
 it returns up to TOP_N of them with a relevance score from 0 to 10.
@@ -13,12 +13,12 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from qdrant_client import QdrantClient
 
-import qdrant_index
-import search
+from indexing import qdrant_index
+from book_search import search
 
 MODEL = "gpt-5.4-mini"
-CHUNKS_PATH = "chunks.jsonl"
-RERANK_INPUT = 50
+CHUNKS_PATH = "data/chunks.jsonl"
+RERANK_INPUT = 30
 TOP_N = 8
 
 SYSTEM = (

@@ -1,8 +1,8 @@
 """Step 2.6: build a BM25 index over chunks (search by exact words).
 
 Usage:
-    python bm25_index.py chunks.jsonl bm25.pkl
-    python bm25_index.py chunks.jsonl bm25.pkl --query "жұма намазының шарттары"
+    python -m indexing.bm25_index data/chunks.jsonl data/bm25.pkl
+    python -m indexing.bm25_index data/chunks.jsonl data/bm25.pkl --query "жұма намазының шарттары"
 
 Kazakh word forms are reduced to a common stem by keeping the first PREFIX_LEN
 letters: "намазды", "намазға", "намаздың" -> "намаз".

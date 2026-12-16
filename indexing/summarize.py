@@ -1,7 +1,7 @@
 """Step 2.3: write a short Kazakh summary and keywords for each chunk with an OpenAI mini model.
 
 Usage:
-    python summarize.py chunks.jsonl summaries.jsonl [--sample 10]
+    python -m indexing.summarize data/chunks.jsonl data/summaries.jsonl [--sample 10]
 
 Results are saved as {"id", "hash", "summary", "keywords_kk", "keywords_ru"} lines.
 A chunk is skipped if a row with the same id and the same text hash already exists,
