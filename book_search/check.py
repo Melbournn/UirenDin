@@ -4,9 +4,10 @@ Usage:
     python -m book_search.check "Можно ли майнить криптовалюту?"
 
 1. If the best reranker score is below MIN_SCORE, the answer is not in the book.
-2. Otherwise the model reads the sections scored MIN_SCORE or higher and says if they contain the answer.
-   A "yes" counts only with a quote that occurs in those sections.
+2. Otherwise the model reads the sections scored MIN_SCORE or higher and picks quotes with the answer.
+   Quotes that do not occur in those sections are dropped.
 3. A separate judge (judge.py) compares the question with the quotes: full, partial or none.
+   The judge decides even if the model in step 2 thinks that its quotes are not an answer.
 """
 import json
 import re
@@ -64,7 +65,7 @@ def quote_section(quote, sections):
     return None
 
 
-def check(openai_client, question, sections):
+def check(openai_client, question, sections, system=SYSTEM, judge_system=judge.SYSTEM):
     """Return {"match": "full" | "partial" | "none", "reason": str, "quotes": [dict]}.
 
     Every quote has "text", "section_id", "path" and, after the judge, "match" and "why".
@@ -75,7 +76,7 @@ def check(openai_client, question, sections):
     text = "\n\n".join(f"### {s['path']}\n{s['text']}" for s in sections)
     resp = openai_client.chat.completions.create(
         model=MODEL,
-        messages=[{"role": "system", "content": SYSTEM},
+        messages=[{"role": "system", "content": system},
                   {"role": "user", "content": f"Сұрақ: {question}\n\nБөлімдер:\n\n{text}"}],
         response_format={"type": "json_object"},
     )
@@ -85,11 +86,10 @@ def check(openai_client, question, sections):
         section = quote_section(quote, sections)
         if section:
             quotes.append({"text": quote, "section_id": section["section_id"], "path": section["path"]})
-    if data.get("answerable") is not True:
-        return {"match": "none", "reason": "no answer in text", "quotes": quotes}
     if not quotes:
-        return {"match": "none", "reason": "quote not in text", "quotes": []}
-    match, quotes = judge.judge(openai_client, question, quotes)
+        reason = "quote not in text" if data.get("quotes") else "no answer in text"
+        return {"match": "none", "reason": reason, "quotes": []}
+    match, quotes = judge.judge(openai_client, question, quotes, judge_system)
     return {"match": match, "reason": "judge", "quotes": quotes}
 
 

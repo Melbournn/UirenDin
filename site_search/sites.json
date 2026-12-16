@@ -1,0 +1,28 @@
+{
+  "allowed_domains": [
+    "muftyat.kz",
+    "zeket.online",
+    "sunna.kz",
+    "halaldamu.kz",
+    "iman.kz",
+    "nurgasyr.kz",
+    "ummet.kz",
+    "asyldin.kz",
+    "fatua.kz",
+    "muslim.kz",
+    "azan.kz",
+    "ihsan.kz",
+    "islam-oral.kz",
+    "mazhab.kz",
+    "amin.kz",
+    "nasihat.kz",
+    "akmechet.kz"
+  ],
+  "skipped_domains": [
+    "qyzyljarmeshit.kz",
+    "yassi.kz",
+    "taglym.kz",
+    "semey-meshet.kz",
+    "furqan.kz"
+  ]
+}
