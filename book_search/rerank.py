@@ -43,7 +43,7 @@ def load_chunks(path=CHUNKS_PATH):
         return {c["id"]: c for c in map(json.loads, f)}
 
 
-def rerank(openai_client, question, chunks):
+def rerank(openai_client, question, chunks, system=SYSTEM):
     """Return up to TOP_N (chunk, score) pairs, best first."""
     if not chunks:
         return []
@@ -52,7 +52,7 @@ def rerank(openai_client, question, chunks):
     )
     resp = openai_client.chat.completions.create(
         model=MODEL,
-        messages=[{"role": "system", "content": SYSTEM},
+        messages=[{"role": "system", "content": system},
                   {"role": "user", "content": f"Сұрақ: {question}\n\nФрагменттер:\n\n{fragments}"}],
         response_format={"type": "json_object"},
     )

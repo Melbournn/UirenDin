@@ -32,7 +32,7 @@ SYSTEM = (
 )
 
 
-def judge(openai_client, question, quotes):
+def judge(openai_client, question, quotes, system=SYSTEM):
     """quotes: [{"text", "path", ...}] -> (match of all quotes together, the same quotes with "match" and "why")."""
     if not quotes:
         return "none", []
@@ -41,7 +41,7 @@ def judge(openai_client, question, quotes):
     )
     resp = openai_client.chat.completions.create(
         model=MODEL,
-        messages=[{"role": "system", "content": SYSTEM},
+        messages=[{"role": "system", "content": system},
                   {"role": "user", "content": f"Сұрақ: {question}\n\nДәйексөздер:\n\n{listing}"}],
         response_format={"type": "json_object"},
     )
