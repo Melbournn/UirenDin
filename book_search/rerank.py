@@ -18,7 +18,7 @@ from book_search import search
 
 MODEL = "gpt-5.4-mini"
 CHUNKS_PATH = "data/chunks.jsonl"
-RERANK_INPUT = 30
+RERANK_INPUT = 20
 TOP_N = 8
 
 SYSTEM = (

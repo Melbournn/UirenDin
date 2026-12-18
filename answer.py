@@ -110,7 +110,7 @@ def clean_quote(text):
     text = re.sub(r"\[\d+\]|\(\s*\)", "", text)
     text = re.sub(r"[ :»«{}“”,–-]*(?::[ »«{}“”(),–-]*:|- -)[ :»«{}“”(),–-]*",
                   lambda m: ": «" if m[0].rstrip().endswith("«") else ": ", text)
-    return re.sub(r" {2,}", " ", text).strip(" \n♦")
+    return re.sub(r" {2,}", " ", text).strip(" \n♦").lstrip(") ")
 
 
 def shorten(sentences):
