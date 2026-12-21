@@ -5,3 +5,4 @@ bm25.pkl
 summaries_sample.jsonl
 plan_implementation.md
 question_counts.json
+logs/
